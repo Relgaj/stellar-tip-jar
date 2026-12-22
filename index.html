@@ -4,203 +4,251 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Tip Jar on Stellar</title>
+<!-- Official Stellar SDK browser bundle (exposes global StellarSdk) -->
+<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/dist/stellar-sdk.min.js"></script>
 <style>
   :root{
-    --bg:#101019; --card:#191925; --card2:#1f1f2e; --line:#2a2a3a;
-    --teal:#2fd4c8; --teal-d:#1fb9ad; --gold:#ffcf52; --text:#e9e9f2; --muted:#9a9ab0;
+    --bg:#0b1016; --card:#121a24; --card2:#0e1620; --line:#1e2b3a;
+    --teal:#2dd4bf; --teal-d:#14b8a6; --gold:#f5c451;
+    --txt:#e6edf3; --muted:#8aa0b2;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:radial-gradient(1200px 700px at 50% -10%,#1a2630 0%,#101019 55%,#0c0c13 100%);
-    color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 48px}
-  .wrap{width:100%;max-width:520px}
-  header{text-align:center;margin:12px 0 26px}
-  .logo{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 14px}
-  h1{font-size:28px;margin:0 0 6px;font-weight:800;letter-spacing:-.4px}
-  .sub{color:var(--muted);font-size:14px;margin:0}
-  .badge{display:inline-block;margin-top:10px;font-size:12px;color:var(--teal);
-    border:1px solid var(--teal-d);border-radius:999px;padding:3px 12px;background:rgba(47,212,200,.08)}
-  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
-    border-radius:18px;padding:22px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  .total-label{color:var(--muted);font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.6px}
-  .total{font-size:44px;font-weight:800;letter-spacing:-1px;display:flex;align-items:baseline;gap:8px}
-  .total small{font-size:18px;color:var(--gold);font-weight:700}
-  .row{display:flex;gap:10px;margin-top:14px}
-  input{flex:1;background:#12121c;border:1px solid var(--line);color:var(--text);
-    border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 50% -10%,#14212e 0%,var(--bg) 55%);
+    color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; padding:40px 16px 60px;
+  }
+  .wrap{max-width:560px; margin:0 auto}
+  .brand{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:34px}
+  .brand svg{width:30px; height:30px}
+  .brand span{font-weight:600; letter-spacing:.2px}
+  h1{font-size:34px; text-align:center; margin:0 0 8px}
+  .sub{text-align:center; color:var(--muted); margin:0 auto 18px; max-width:420px; line-height:1.5}
+  .net{display:flex; justify-content:center; margin-bottom:26px}
+  .net span{font-size:12px; color:var(--teal); border:1px solid var(--teal-d);
+    padding:5px 12px; border-radius:999px; display:inline-flex; align-items:center; gap:7px}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--teal); display:inline-block}
+  .card{background:linear-gradient(180deg,var(--card) 0%,var(--card2) 100%);
+    border:1px solid var(--line); border-radius:18px; padding:24px; margin-bottom:18px}
+  .lbl{font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted)}
+  .total{display:flex; align-items:baseline; gap:10px; margin:14px 0 20px}
+  .total b{font-size:40px; font-weight:700; line-height:1}
+  .total small{color:var(--gold); font-weight:600; font-size:17px}
+  .row{display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:7px 0}
+  .row + .row{border-top:1px solid var(--line)}
+  .row .k{color:var(--muted)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px}
+  a{color:var(--teal); text-decoration:none}
+  a:hover{text-decoration:underline}
+  input{width:100%; background:#0a121b; border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:14px 16px; font-size:16px; margin-bottom:12px; outline:none}
   input:focus{border-color:var(--teal-d)}
-  button{cursor:pointer;border:none;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700;
-    color:#0c0c13;background:linear-gradient(180deg,var(--teal),var(--teal-d));transition:.15s;white-space:nowrap}
+  button{width:100%; border:0; border-radius:12px; padding:15px; font-size:15px; font-weight:600;
+    cursor:pointer; background:var(--teal); color:#07231f; transition:filter .15s}
   button:hover{filter:brightness(1.07)}
-  button:disabled{opacity:.5;cursor:not-allowed;filter:none}
-  .btn-ghost{background:transparent;color:var(--teal);border:1px solid var(--teal-d)}
-  .muted{color:var(--muted);font-size:13px}
-  .status{margin-top:14px;font-size:14px;min-height:20px;word-break:break-word}
-  .ok{color:var(--teal)} .err{color:#ff7a7a}
-  a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
-  .foot{text-align:center;margin-top:22px;color:var(--muted);font-size:13px;line-height:1.7}
-  .kv{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:10px}
-  .kv b{color:var(--text);font-weight:600}
-  code{background:#12121c;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+  button:disabled{opacity:.5; cursor:not-allowed; filter:none}
+  button.ghost{background:transparent; border:1px solid var(--teal-d); color:var(--teal)}
+  .hint{font-size:13px; color:var(--muted); text-align:center; margin:12px 0 0; line-height:1.5}
+  .status{font-size:13.5px; text-align:center; margin-top:14px; min-height:18px; line-height:1.5}
+  .ok{color:var(--teal)} .err{color:#f87171} .wait{color:var(--gold)}
+  .hidden{display:none}
+  .foot{text-align:center; color:var(--muted); font-size:13px; margin-top:26px; line-height:1.7}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <img class="logo" id="logo" alt="Tip Jar" />
-    <h1>Tip Jar on Stellar</h1>
-    <p class="sub">Send a tip. The contract keeps a public, tamper-proof record.</p>
-    <span class="badge">● Stellar Testnet</span>
-  </header>
+
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14 18h20l-2 20a4 4 0 0 1-4 3.6H20a4 4 0 0 1-4-3.6L14 18Z" fill="#17323a" stroke="#2dd4bf" stroke-width="2.2"/>
+      <rect x="12" y="13" width="24" height="6" rx="2" fill="#0e1620" stroke="#2dd4bf" stroke-width="2.2"/>
+      <path d="M24 5.5l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7L24 5.5Z" fill="#f5c451"/>
+    </svg>
+    <span>Tip Jar</span>
+  </div>
+
+  <h1>Tip Jar on Stellar</h1>
+  <p class="sub">Send a tip. The contract keeps a public, tamper-proof record.</p>
+  <div class="net"><span><i class="dot"></i> Stellar Testnet</span></div>
 
   <div class="card">
-    <p class="total-label">Total tips collected</p>
-    <div class="total"><span id="total">—</span><small>XLM</small></div>
-    <div class="kv"><span>Jar owner</span><b id="owner">loading…</b></div>
-    <div class="kv"><span>Contract</span><b><a id="contractLink" target="_blank" rel="noopener">view on explorer ↗</a></b></div>
+    <div class="lbl">Total tips collected</div>
+    <div class="total"><b id="total">—</b><small>XLM</small></div>
+    <div class="row"><span class="k">Jar owner</span><span class="mono" id="owner">loading…</span></div>
+    <div class="row"><span class="k">Contract</span>
+      <a id="ctrLink" class="mono" target="_blank" rel="noopener">view on explorer ↗</a></div>
   </div>
 
   <div class="card">
-    <div id="connectRow">
-      <button id="connectBtn" style="width:100%">Connect Freighter wallet</button>
-      <p class="muted" style="margin:10px 0 0;text-align:center">
-        Need a wallet? Install <a href="https://www.freighter.app/" target="_blank" rel="noopener">Freighter</a>
-        and fund it with free test XLM from <a href="https://friendbot.stellar.org/" target="_blank" rel="noopener">Friendbot</a>.
-      </p>
+    <div id="connectBox">
+      <button id="connectBtn" class="ghost">Connect Freighter wallet</button>
+      <p class="hint">Need a wallet? Install <a href="https://www.freighter.app/" target="_blank" rel="noopener">Freighter</a>
+        and fund it with free XLM from <a href="https://friendbot.stellar.org/" target="_blank" rel="noopener">Friendbot</a>.</p>
     </div>
-    <div id="tipRow" style="display:none">
-      <p class="muted" style="margin:0 0 10px">Connected: <b id="me"></b></p>
-      <div class="row">
-        <input id="amount" type="number" min="0.0000001" step="0.5" placeholder="Amount in XLM (e.g. 5)" />
-        <button id="tipBtn">Send Tip</button>
+
+    <div id="tipBox" class="hidden">
+      <div class="row" style="padding-bottom:14px">
+        <span class="k">Connected</span><span class="mono" id="me"></span>
       </div>
+      <input id="amount" type="number" min="0.0000001" step="0.5" placeholder="Amount in XLM (e.g. 5)" />
+      <button id="tipBtn">Send tip 🫙</button>
     </div>
-    <div class="status" id="status"></div>
+
+    <div id="status" class="status"></div>
   </div>
 
   <div class="foot">
-    Built with Soroban + Rust &nbsp;·&nbsp;
+    Built with Soroban + Rust ·
     <a href="https://github.com/Relgaj/stellar-tip-jar" target="_blank" rel="noopener">Source on GitHub ↗</a><br/>
     All on testnet — no real money.
   </div>
 </div>
 
 <script type="module">
-import * as SDK from 'https://esm.sh/@stellar/stellar-sdk@13.3.0';
-import * as Freighter from 'https://esm.sh/@stellar/freighter-api@4.1.0';
+  // Freighter wallet API (correct version, small package — reliable via jsDelivr ESM)
+  import * as Freighter from "https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6.0.2/+esm";
 
-// ---- config ----
-const RPC_URL   = 'https://soroban-testnet.stellar.org';
-const CONTRACT  = 'CBA4ZNOHB3IM3OEOXV6Q4DBM5NZYFI7NDJCNL76YDGJGS24GRCGRXYR5';
-const NET_PASS  = SDK.Networks.TESTNET;
-// a funded testnet account used only as a source for read-only simulations
-const READ_SRC  = 'GBK5ETZ644KMVSNUI4RMDOBH4DPORUJPHE6MLTMHXC53ZDQVFGCK3I7O';
+  const SDK = window.StellarSdk;
+  const RPC = SDK.rpc || SDK.SorobanRpc;   // v17 uses .rpc
 
-const RpcNS = SDK.rpc || SDK.SorobanRpc;         // handle SDK version naming
-const server = new RpcNS.Server(RPC_URL, { allowHttp: false });
-const contract = new SDK.Contract(CONTRACT);
+  // ---- config ----
+  const RPC_URL   = "https://soroban-testnet.stellar.org";
+  const CONTRACT  = "CBA4ZNOHB3IM3OEOXV6Q4DBM5NZYFI7NDJCNL76YDGJGS24GRCGRXYR5";
+  const NET_PASS  = SDK.Networks.TESTNET;
+  const READ_SRC  = "GBK5ETZ644KMVSNUI4RMDOBH4DPORUJPHE6MLTMHXC53ZDQVFGCK3I7O"; // any funded acct, for read-only sims
+  const STROOPS   = 10_000_000n;
 
-const $ = id => document.getElementById(id);
-const setStatus = (msg, cls='') => { const s=$('status'); s.textContent = msg; s.className = 'status ' + cls; };
-const short = a => a ? a.slice(0,6)+'…'+a.slice(-6) : '';
-const toXLM = stroops => (Number(stroops) / 1e7).toLocaleString(undefined,{maximumFractionDigits:7});
+  const server = new RPC.Server(RPC_URL);
+  const $ = (id) => document.getElementById(id);
 
-// tiny inline logo (coin + jar) so the page is fully self-contained
-$('logo').src = "data:image/svg+xml;utf8," + encodeURIComponent(`
-<svg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 512 512'>
-<rect width='512' height='512' rx='104' fill='#15161f'/>
-<path d='M152 224 q0 -20 20 -20 h168 q20 0 20 20 v146 q0 42 -42 42 h-124 q-42 0 -42 -42 z' fill='#2fd4c8' fill-opacity='.16' stroke='#3fe3d6' stroke-width='9' stroke-linejoin='round'/>
-<rect x='170' y='180' width='172' height='36' rx='14' fill='#2fd4c8'/>
-<rect x='238' y='192' width='36' height='11' rx='5.5' fill='#15161f'/>
-<circle cx='222' cy='342' r='26' fill='#ffcf52'/><circle cx='282' cy='360' r='22' fill='#ffcf52'/>
-<circle cx='256' cy='116' r='40' fill='#ffcf52'/>
-<path d='M256 94 l9 18 20 3 -14.5 14.2 3.4 20 -17.9 -9.4 -18 9.4 3.5 -20 -14.5 -14.2 20 -3 z' fill='#15161f'/>
-</svg>`);
-$('contractLink').href = 'https://stellar.expert/explorer/testnet/contract/' + CONTRACT;
+  $("ctrLink").href = `https://stellar.expert/explorer/testnet/contract/${CONTRACT}`;
 
-// ---- read-only call helper (simulate) ----
-async function readContract(method, args=[]) {
-  const src = new SDK.Account(READ_SRC, '0');
-  const tx = new SDK.TransactionBuilder(src, { fee: SDK.BASE_FEE, networkPassphrase: NET_PASS })
-    .addOperation(contract.call(method, ...args))
-    .setTimeout(30).build();
-  const sim = await server.simulateTransaction(tx);
-  if (RpcNS.Api.isSimulationError(sim)) throw new Error(sim.error);
-  return SDK.scValToNative(sim.result.retval);
-}
+  const short = (a) => a ? a.slice(0, 5) + "…" + a.slice(-5) : "";
+  const setStatus = (msg, cls = "") => { const s = $("status"); s.textContent = msg; s.className = "status " + cls; };
 
-async function refresh() {
-  try {
-    const [total, owner] = await Promise.all([ readContract('total'), readContract('owner') ]);
-    $('total').textContent = toXLM(total);
-    $('owner').textContent = short(owner);
-  } catch (e) {
-    $('total').textContent = '—';
-    setStatus('Could not read the contract: ' + (e.message||e), 'err');
+  // Build + simulate a read-only call, return native JS value
+  async function readCall(method, ...args) {
+    const src = new SDK.Account(READ_SRC, "0");   // seq irrelevant for simulation
+    const contract = new SDK.Contract(CONTRACT);
+    const tx = new SDK.TransactionBuilder(src, { fee: SDK.BASE_FEE, networkPassphrase: NET_PASS })
+      .addOperation(contract.call(method, ...args))
+      .setTimeout(30)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (RPC.Api.isSimulationError(sim)) throw new Error(sim.error);
+    return SDK.scValToNative(sim.result.retval);
   }
-}
 
-// ---- wallet ----
-let myAddr = null;
-async function connect() {
-  try {
-    setStatus('Opening Freighter…');
-    const conn = await Freighter.isConnected();
-    if (!(conn === true || conn?.isConnected)) { setStatus('Freighter not found. Install it first.', 'err'); return; }
-    const access = await Freighter.requestAccess();
-    myAddr = access?.address || access;        // v4 returns {address}, older returns string
-    if (!myAddr) throw new Error('No address returned by Freighter');
-    $('me').textContent = short(myAddr);
-    $('connectRow').style.display = 'none';
-    $('tipRow').style.display = 'block';
-    setStatus('Wallet connected.', 'ok');
-  } catch (e) { setStatus('Connect failed: ' + (e.message||e), 'err'); }
-}
-
-async function sendTip() {
-  const xlm = parseFloat($('amount').value);
-  if (!xlm || xlm <= 0) { setStatus('Enter an amount greater than 0.', 'err'); return; }
-  const stroops = BigInt(Math.round(xlm * 1e7));
-  $('tipBtn').disabled = true;
-  try {
-    setStatus('Preparing transaction…');
-    const account = await server.getAccount(myAddr);
-    const op = contract.call('tip',
-      SDK.Address.fromString(myAddr).toScVal(),
-      SDK.nativeToScVal(stroops, { type: 'i128' }));
-    let tx = new SDK.TransactionBuilder(account, { fee: (SDK.BASE_FEE*100).toString(), networkPassphrase: NET_PASS })
-      .addOperation(op).setTimeout(60).build();
-    tx = await server.prepareTransaction(tx);
-
-    setStatus('Waiting for your signature in Freighter…');
-    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: NET_PASS, address: myAddr });
-    const signedXdr = signed?.signedTxXdr || signed;
-    const signedTx = SDK.TransactionBuilder.fromXDR(signedXdr, NET_PASS);
-
-    setStatus('Sending…');
-    const sent = await server.sendTransaction(signedTx);
-    let res = sent, hash = sent.hash;
-    while (res.status === 'PENDING' || res.status === 'NOT_FOUND') {
-      await new Promise(r => setTimeout(r, 1500));
-      res = await server.getTransaction(hash);
+  async function refresh() {
+    try {
+      const [total, owner] = await Promise.all([ readCall("total"), readCall("owner") ]);
+      const xlm = Number(BigInt(total)) / Number(STROOPS);
+      $("total").textContent = xlm.toLocaleString(undefined, { maximumFractionDigits: 4 });
+      $("owner").textContent = short(String(owner));
+      $("owner").title = String(owner);
+    } catch (e) {
+      console.error("read failed:", e);
+      $("total").textContent = "0";
+      $("owner").textContent = "—";
+      setStatus("Couldn't read the contract — check the network and refresh.", "err");
     }
-    if (res.status === 'SUCCESS') {
-      setStatus('Tip sent! ', 'ok');
-      $('status').innerHTML = 'Tip sent ✓ <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/'+hash+'">view transaction ↗</a>';
-      $('amount').value = '';
-      refresh();
-    } else {
-      setStatus('Transaction failed: ' + res.status, 'err');
-    }
-  } catch (e) {
-    setStatus('Tip failed: ' + (e.message||e), 'err');
-  } finally { $('tipBtn').disabled = false; }
-}
+  }
 
-$('connectBtn').addEventListener('click', connect);
-$('tipBtn').addEventListener('click', sendTip);
-refresh();
-setInterval(refresh, 15000);
+  // ---- wallet ----
+  let address = null;
+
+  async function connect() {
+    try {
+      const conn = await Freighter.isConnected();
+      if (conn && conn.isConnected === false) {
+        setStatus("Freighter not detected. Install the extension, then reload.", "err");
+        return;
+      }
+      const res = await Freighter.requestAccess();
+      if (res.error) { setStatus("Connection denied: " + res.error, "err"); return; }
+      address = res.address || res;
+      $("me").textContent = short(address);
+      $("me").title = address;
+      $("connectBox").classList.add("hidden");
+      $("tipBox").classList.remove("hidden");
+      setStatus("Wallet connected ✓", "ok");
+
+      // warn if wallet is on the wrong network
+      const net = await Freighter.getNetwork();
+      if (net && net.network && net.network !== "TESTNET") {
+        setStatus("Heads up: your wallet is on " + net.network + ". Switch Freighter to Testnet.", "wait");
+      }
+    } catch (e) {
+      console.error(e);
+      setStatus("Couldn't connect to Freighter.", "err");
+    }
+  }
+
+  async function sendTip() {
+    const val = parseFloat($("amount").value);
+    if (!val || val <= 0) { setStatus("Enter an amount greater than zero.", "err"); return; }
+    const stroops = BigInt(Math.round(val * Number(STROOPS)));
+
+    $("tipBtn").disabled = true;
+    try {
+      setStatus("Building transaction…", "wait");
+      const account  = await server.getAccount(address);
+      const contract = new SDK.Contract(CONTRACT);
+      const op = contract.call(
+        "tip",
+        SDK.Address.fromString(address).toScVal(),
+        SDK.nativeToScVal(stroops, { type: "i128" })
+      );
+      let tx = new SDK.TransactionBuilder(account, { fee: SDK.BASE_FEE, networkPassphrase: NET_PASS })
+        .addOperation(op)
+        .setTimeout(60)
+        .build();
+
+      setStatus("Simulating…", "wait");
+      tx = await server.prepareTransaction(tx);
+
+      setStatus("Waiting for you to sign in Freighter…", "wait");
+      const signed = await Freighter.signTransaction(tx.toXDR(), {
+        networkPassphrase: NET_PASS,
+        address,
+      });
+      if (signed.error) throw new Error(signed.error);
+      const signedXdr = signed.signedTxXdr || signed;
+      const signedTx = SDK.TransactionBuilder.fromXDR(signedXdr, NET_PASS);
+
+      setStatus("Sending to the network…", "wait");
+      const sent = await server.sendTransaction(signedTx);
+      if (sent.status === "ERROR") throw new Error("Transaction rejected by the network.");
+
+      // poll for confirmation
+      let res = await server.getTransaction(sent.hash);
+      for (let i = 0; i < 15 && res.status === "NOT_FOUND"; i++) {
+        await new Promise(r => setTimeout(r, 1500));
+        res = await server.getTransaction(sent.hash);
+      }
+
+      if (res.status === "SUCCESS") {
+        const link = `https://stellar.expert/explorer/testnet/tx/${sent.hash}`;
+        const s = $("status");
+        s.className = "status ok";
+        s.innerHTML = `Tip sent ✓ — <a href="${link}" target="_blank" rel="noopener">view transaction ↗</a>`;
+        $("amount").value = "";
+        refresh();
+      } else {
+        setStatus("Transaction status: " + res.status, "err");
+      }
+    } catch (e) {
+      console.error(e);
+      const m = (e && e.message) ? e.message : "Something went wrong.";
+      setStatus(m.includes("User declined") ? "You declined the signature." : "Error: " + m, "err");
+    } finally {
+      $("tipBtn").disabled = false;
+    }
+  }
+
+  $("connectBtn").addEventListener("click", connect);
+  $("tipBtn").addEventListener("click", sendTip);
+  refresh();
 </script>
 </body>
 </html>
