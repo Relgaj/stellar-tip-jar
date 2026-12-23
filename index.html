@@ -81,9 +81,9 @@
 
   <div class="card">
     <div id="connectBox">
-      <button id="connectBtn" class="ghost">Connect Freighter wallet</button>
-      <p class="hint">Need a wallet? Install <a href="https://www.freighter.app/" target="_blank" rel="noopener">Freighter</a>
-        and fund it with free XLM from <a href="https://friendbot.stellar.org/" target="_blank" rel="noopener">Friendbot</a>.</p>
+      <button id="connectBtn" class="ghost">Connect Varial wallet</button>
+      <p class="hint">Need a wallet? Install <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a>
+        (formerly Freighter) and fund it with free XLM from <a href="https://friendbot.stellar.org/" target="_blank" rel="noopener">Friendbot</a>.</p>
     </div>
 
     <div id="tipBox" class="hidden">
@@ -105,7 +105,7 @@
 </div>
 
 <script type="module">
-  // Freighter wallet API (correct version, small package — reliable via jsDelivr ESM)
+  // Varial wallet API (still published as @stellar/freighter-api — Varial keeps it working)
   import * as Freighter from "https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6.0.2/+esm";
 
   const SDK = window.StellarSdk;
@@ -161,7 +161,7 @@
     try {
       const conn = await Freighter.isConnected();
       if (conn && conn.isConnected === false) {
-        setStatus("Freighter not detected. Install the extension, then reload.", "err");
+        setStatus("Varial not detected. Install the extension, then reload.", "err");
         return;
       }
       const res = await Freighter.requestAccess();
@@ -180,7 +180,7 @@
       }
     } catch (e) {
       console.error(e);
-      setStatus("Couldn't connect to Freighter.", "err");
+      setStatus("Couldn't connect to Varial.", "err");
     }
   }
 
@@ -207,7 +207,7 @@
       setStatus("Simulating…", "wait");
       tx = await server.prepareTransaction(tx);
 
-      setStatus("Waiting for you to sign in Freighter…", "wait");
+      setStatus("Waiting for you to sign in Varial…", "wait");
       const signed = await Freighter.signTransaction(tx.toXDR(), {
         networkPassphrase: NET_PASS,
         address,
