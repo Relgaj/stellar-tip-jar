@@ -83,13 +83,14 @@
     <div id="connectBox">
       <button id="connectBtn" class="ghost">Connect Varial wallet</button>
       <p class="hint">Need a wallet? Install <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a>
-        (formerly Freighter) and fund it with free XLM from <a href="https://friendbot.stellar.org/" target="_blank" rel="noopener">Friendbot</a>.</p>
+        (formerly Freighter) and switch it to Test Net. You can get free test XLM here after connecting.</p>
     </div>
 
     <div id="tipBox" class="hidden">
       <div class="row" style="padding-bottom:14px">
         <span class="k">Connected</span><span class="mono" id="me"></span>
       </div>
+      <button id="fundBtn" class="ghost hidden" style="margin-bottom:12px">Get free test XLM</button>
       <input id="amount" type="number" min="0.0000001" step="0.5" placeholder="Amount in XLM (e.g. 5)" />
       <button id="tipBtn">Send tip 🫙</button>
     </div>
@@ -182,11 +183,43 @@
       // warn if wallet is on the wrong network
       const net = await Freighter.getNetwork();
       if (net && net.network && net.network !== "TESTNET") {
-        setStatus("Heads up: your wallet is on " + net.network + ". Switch Freighter to Testnet.", "wait");
+        setStatus("Heads up: your wallet is on " + net.network + ". Switch Varial to Test Net.", "wait");
+        return;
       }
+      await checkFunded().catch(console.error);
     } catch (e) {
       console.error(e);
       setStatus("Couldn't connect to Varial.", "err");
+    }
+  }
+
+  // A new account doesn't exist on testnet until Friendbot funds it
+  async function checkFunded() {
+    try {
+      await server.getAccount(address);
+      $("fundBtn").classList.add("hidden");
+      return true;
+    } catch (e) {
+      if (!/not found/i.test(e?.message || "")) throw e;
+      $("fundBtn").classList.remove("hidden");
+      setStatus("This account has no test XLM yet. Get some first, it's free.", "wait");
+      return false;
+    }
+  }
+
+  async function fund() {
+    $("fundBtn").disabled = true;
+    setStatus("Asking Friendbot for test XLM…", "wait");
+    try {
+      const res = await fetch("https://friendbot.stellar.org/?addr=" + encodeURIComponent(address));
+      if (!res.ok) throw new Error("Friendbot returned " + res.status);
+      $("fundBtn").classList.add("hidden");
+      setStatus("Test XLM received ✓ You can send a tip now.", "ok");
+    } catch (e) {
+      console.error(e);
+      setStatus("Friendbot didn't respond. Try again in a minute.", "err");
+    } finally {
+      $("fundBtn").disabled = false;
     }
   }
 
@@ -198,6 +231,7 @@
     $("tipBtn").disabled = true;
     try {
       setStatus("Building transaction…", "wait");
+      if (!(await checkFunded())) return;
       const account  = await server.getAccount(address);
       const contract = new SDK.Contract(CONTRACT);
       const op = contract.call(
@@ -253,6 +287,7 @@
   }
 
   $("connectBtn").addEventListener("click", connect);
+  $("fundBtn").addEventListener("click", fund);
   $("tipBtn").addEventListener("click", sendTip);
   refresh();
 </script>
