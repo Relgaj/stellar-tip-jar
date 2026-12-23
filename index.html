@@ -99,6 +99,7 @@
   </div>
 
   <div class="foot">
+    <a href="feature.html">New: Feature Jar, fund a feature and approve the work →</a><br/>
     Built with Soroban + Rust ·
     <a href="https://github.com/Relgaj/stellar-tip-jar" target="_blank" rel="noopener">Source on GitHub ↗</a><br/>
     All on testnet — no real money.
@@ -172,7 +173,7 @@
         return;
       }
       const res = await Freighter.requestAccess();
-      if (res.error) { setStatus("Connection denied: " + res.error, "err"); return; }
+      if (res.error) { setStatus("Connection denied: " + (res.error.message || res.error), "err"); return; }
       address = res.address || res;
       $("me").textContent = short(address);
       $("me").title = address;
@@ -252,7 +253,7 @@
         networkPassphrase: NET_PASS,
         address,
       });
-      if (signed.error) throw new Error(signed.error);
+      if (signed.error) throw new Error(signed.error.message || signed.error);
       const signedXdr = signed.signedTxXdr || signed;
       const signedTx = SDK.TransactionBuilder.fromXDR(signedXdr, NET_PASS);
 

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Feature Jar on Stellar</title>
+<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/dist/stellar-sdk.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1016; --card:#121a24; --card2:#0e1620; --line:#1e2b3a;
+    --teal:#2dd4bf; --teal-d:#14b8a6; --gold:#f5c451;
+    --txt:#e6edf3; --muted:#8aa0b2;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 50% -10%,#14212e 0%,var(--bg) 55%);
+    color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; padding:40px 16px 60px;
+  }
+  .wrap{max-width:560px; margin:0 auto}
+  .brand{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:34px}
+  .brand svg{width:30px; height:30px}
+  .brand span{font-weight:600; letter-spacing:.2px}
+  h1{font-size:34px; text-align:center; margin:0 0 8px}
+  .sub{text-align:center; color:var(--muted); margin:0 auto 18px; max-width:420px; line-height:1.5}
+  .net{display:flex; justify-content:center; margin-bottom:26px}
+  .net span{font-size:12px; color:var(--teal); border:1px solid var(--teal-d);
+    padding:5px 12px; border-radius:999px; display:inline-flex; align-items:center; gap:7px}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--teal); display:inline-block}
+  .card{background:linear-gradient(180deg,var(--card) 0%,var(--card2) 100%);
+    border:1px solid var(--line); border-radius:18px; padding:24px; margin-bottom:18px}
+  .lbl{font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted)}
+  .total{display:flex; align-items:baseline; gap:10px; margin:14px 0 20px}
+  .total b{font-size:40px; font-weight:700; line-height:1}
+  .total small{color:var(--gold); font-weight:600; font-size:17px}
+  .row{display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:7px 0}
+  .row + .row{border-top:1px solid var(--line)}
+  .row .k{color:var(--muted)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px}
+  a{color:var(--teal); text-decoration:none}
+  a:hover{text-decoration:underline}
+  input{width:100%; background:#0a121b; border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:14px 16px; font-size:16px; margin-bottom:12px; outline:none}
+  input:focus{border-color:var(--teal-d)}
+  button{width:100%; border:0; border-radius:12px; padding:15px; font-size:15px; font-weight:600;
+    cursor:pointer; background:var(--teal); color:#07231f; transition:filter .15s}
+  button:hover{filter:brightness(1.07)}
+  button:disabled{opacity:.5; cursor:not-allowed; filter:none}
+  button.ghost{background:transparent; border:1px solid var(--teal-d); color:var(--teal)}
+  .hint{font-size:13px; color:var(--muted); text-align:center; margin:12px 0 0; line-height:1.5}
+  .status{font-size:13.5px; text-align:center; margin-top:14px; min-height:18px; line-height:1.5}
+  .ok{color:var(--teal)} .err{color:#f87171} .wait{color:var(--gold)}
+  .hidden{display:none}
+  .foot{text-align:center; color:var(--muted); font-size:13px; margin-top:26px; line-height:1.7}
+
+  select{width:100%; background:#0a121b; border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:14px 16px; font-size:16px; margin-bottom:12px}
+  label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+  h2{font-size:18px; margin:0 0 16px}
+  .jar h3{font-size:17px; margin:0; overflow-wrap:anywhere}
+  .jar .top{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+  .tag{font-size:12px; border:1px solid var(--line); color:var(--muted); border-radius:999px;
+    padding:4px 10px; white-space:nowrap}
+  .tag.good{color:var(--teal); border-color:var(--teal-d)} .tag.bad{color:#f87171; border-color:#7f3535}
+  .bar{height:8px; border-radius:999px; background:#0a121b; border:1px solid var(--line); overflow:hidden; margin:16px 0 8px}
+  .bar i{display:block; height:100%; background:var(--teal)}
+  .act{display:flex; gap:10px; margin-top:12px}
+  .act input{margin:0; min-width:0} .act button{width:auto; white-space:nowrap; padding:0 20px; min-height:48px}
+  .act button.full{width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14 18h20l-2 20a4 4 0 0 1-4 3.6H20a4 4 0 0 1-4-3.6L14 18Z" fill="#17323a" stroke="#2dd4bf" stroke-width="2.2"/>
+      <rect x="12" y="13" width="24" height="6" rx="2" fill="#0e1620" stroke="#2dd4bf" stroke-width="2.2"/>
+      <path d="M24 5.5l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7L24 5.5Z" fill="#f5c451"/>
+    </svg>
+    <span>Feature Jar</span>
+  </div>
+
+  <h1>Feature Jar on Stellar</h1>
+  <p class="sub">Fund a feature. The developer gets paid only after backers approve the work, or everyone can take their money back.</p>
+  <div class="net"><span><i class="dot"></i> Stellar Testnet</span></div>
+
+  <div class="card">
+    <div id="connectBox">
+      <button id="connectBtn">Connect Varial wallet</button>
+      <p class="hint">Install <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a>
+        (formerly Freighter) and switch it to Test Net first. You can get free test XLM here after connecting.</p>
+    </div>
+    <div id="meBox" class="hidden">
+      <div class="row"><span class="k">Connected</span><span class="mono" id="me"></span></div>
+      <p class="hint" style="text-align:left">Changed account in Varial? <a href="#" id="switchBtn">Use the current one</a></p>
+      <button id="fundBtn" class="ghost hidden" style="margin-top:12px">Get free test XLM</button>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </div>
+
+  <form id="createForm" class="card hidden">
+    <h2>Offer a feature</h2>
+    <label for="title">What will you build?</label>
+    <input id="title" maxlength="80" placeholder="Add dark mode to my app" required />
+    <label for="goal">Price in XLM</label>
+    <input id="goal" inputmode="decimal" placeholder="50" required />
+    <label for="fund">Time to raise the money</label>
+    <select id="fund">
+      <option value="300">5 minutes (quick demo)</option>
+      <option value="3600">1 hour</option>
+      <option value="86400" selected>1 day</option>
+      <option value="604800">7 days</option>
+    </select>
+    <label for="work">Time to build it (backers get the same time to review)</label>
+    <select id="work">
+      <option value="300">5 minutes (quick demo)</option>
+      <option value="3600">1 hour</option>
+      <option value="86400" selected>1 day</option>
+      <option value="604800">7 days</option>
+    </select>
+    <button>Open jar</button>
+  </form>
+
+  <div id="jars"><p class="hint">Loading jars…</p></div>
+
+  <div class="foot">
+    <a href="./">← Tip Jar</a> ·
+    <a id="ctrLink" class="hidden" target="_blank" rel="noopener">Contract ↗</a>
+    <a href="https://github.com/Relgaj/stellar-tip-jar/tree/main/feature-jar" target="_blank" rel="noopener">Source ↗</a><br/>
+    All on testnet, no real money.
+  </div>
+</div>
+
+<script type="module">
+  import * as api from "https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6.0.2/+esm";
+
+  const freighter = [api.default, api.freighterApi].find((o) => o?.requestAccess);
+
+  const CONTRACT = "CBZPU2W6UBTQK2UXNNHJAUW5KGRWJNCRZRGCXHCGFRG45WIEA3H7JYI4";
+  const READ_SRC = "GBK5ETZ644KMVSNUI4RMDOBH4DPORUJPHE6MLTMHXC53ZDQVFGCK3I7O";
+  const SHOW_LAST = 12;
+
+  const SDK = window.StellarSdk;
+  const NET = SDK.Networks.TESTNET;
+  const server = new SDK.rpc.Server("https://soroban-testnet.stellar.org");
+  const $ = (id) => document.getElementById(id);
+  const deployed = SDK.StrKey.isValidContract(CONTRACT);
+
+  // Same numbers as the Error enum in the contract
+  const ERRORS = {
+    1: "Amount must be more than zero.",
+    2: "The text is empty or too long.",
+    3: "Each phase can last 30 days at most.",
+    4: "That jar doesn't exist.",
+    5: "This jar has moved to another step.",
+    6: "Time is up for this step.",
+    7: "Refunds open only if a deadline passes without payment.",
+    8: "This account has no money in that jar.",
+    9: "You already approved this.",
+    20: "Developers can't pledge to their own jar. Use another account.",
+  };
+  const FUNDING = 0, BUILDING = 1, REVIEW = 2, PAID = 3;
+
+  let me = null;
+  let busy = false;
+
+  const short = (a) => a.slice(0, 5) + "…" + a.slice(-5);
+  const setStatus = (msg, cls = "") => { $("status").textContent = msg; $("status").className = "status " + cls; };
+
+  function toStroops(text) {
+    const m = /^(\d{1,10})(?:[.,](\d{1,7}))?$/.exec(text.trim());
+    const v = m ? BigInt(m[1]) * 10000000n + BigInt((m[2] || "").padEnd(7, "0")) : 0n;
+    if (v <= 0n) throw new Error("Enter an amount like 5 or 2.5.");
+    return v;
+  }
+  const toXlm = (v) => (Number(v) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 7 });
+
+  const arg = {
+    u32: (v) => SDK.nativeToScVal(v, { type: "u32" }),
+    u64: (v) => SDK.nativeToScVal(v, { type: "u64" }),
+    i128: (v) => SDK.nativeToScVal(v, { type: "i128" }),
+    str: (v) => SDK.nativeToScVal(v, { type: "string" }),
+    addr: (v) => new SDK.Address(v).toScVal(),
+  };
+
+  function buildTx(account, method, args) {
+    return new SDK.TransactionBuilder(account, { fee: SDK.BASE_FEE, networkPassphrase: NET })
+      .addOperation(new SDK.Contract(CONTRACT).call(method, ...args))
+      .setTimeout(120)
+      .build();
+  }
+
+  async function read(method, ...args) {
+    const sim = await server.simulateTransaction(buildTx(new SDK.Account(READ_SRC, "0"), method, args));
+    if (SDK.rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    return SDK.scValToNative(sim.result.retval);
+  }
+
+  async function send(method, ...args) {
+    setStatus("Preparing…", "wait");
+    const tx = await server.prepareTransaction(buildTx(await server.getAccount(me), method, args));
+
+    setStatus("Waiting for you to sign in Varial…", "wait");
+    const signed = await freighter.signTransaction(tx.toXDR(), { networkPassphrase: NET, address: me });
+    if (signed.error) throw new Error(signed.error.message || "The wallet didn't sign.");
+
+    setStatus("Sending…", "wait");
+    const sent = await server.sendTransaction(SDK.TransactionBuilder.fromXDR(signed.signedTxXdr, NET));
+    if (sent.status === "ERROR") throw new Error("The network rejected the transaction.");
+
+    for (let i = 0; i < 25; i++) {
+      const res = await server.getTransaction(sent.hash);
+      if (res.status === "SUCCESS") return;
+      if (res.status === "FAILED") throw new Error("The transaction failed.");
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    throw new Error("No confirmation yet. Refresh in a minute before trying again.");
+  }
+
+  function explain(e) {
+    const msg = e?.message || String(e);
+    const code = /Error\(Contract, #(\d+)\)/.exec(msg)?.[1];
+    if (/account not found/i.test(msg)) return "This account has no test XLM yet.";
+    // #10 comes from the XLM contract itself
+    if (code === "10") return "Not enough test XLM in your wallet.";
+    return ERRORS[code] || msg.split("\n")[0].slice(0, 160);
+  }
+
+  // One wallet action at a time
+  async function run(done, fn) {
+    if (busy) return;
+    busy = true;
+    document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try {
+      await fn();
+      setStatus(done, "ok");
+    } catch (e) {
+      console.error(e);
+      setStatus(explain(e), "err");
+    } finally {
+      busy = false;
+      document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    }
+    await loadJars();
+  }
+
+  function el(tag, props = {}, ...kids) {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  }
+
+  function timeLeft(s) {
+    if (s < 60) return "under a minute left";
+    if (s < 3600) return Math.floor(s / 60) + " min left";
+    if (s < 86400) return Math.floor(s / 3600) + " h left";
+    return Math.floor(s / 86400) + " d left";
+  }
+
+  // The proof is text from a stranger, so only plain https links become clickable
+  function proofRow(proof) {
+    let url = null;
+    try { url = new URL(proof); } catch {}
+    const value = url?.protocol === "https:"
+      ? el("a", { textContent: url.hostname + " ↗", href: url.href, title: url.href, target: "_blank", rel: "noopener noreferrer nofollow" })
+      : el("span", { textContent: proof });
+    return el("div", { className: "row" }, el("span", { className: "k", textContent: "Delivered work" }), value);
+  }
+
+  function textForm(label, props, onsubmit) {
+    const input = el("input", props);
+    const form = el("form", { className: "act" }, input, el("button", { textContent: label }));
+    form.onsubmit = (ev) => { ev.preventDefault(); onsubmit(input.value.trim()); };
+    return form;
+  }
+
+  function wideButton(label, onclick, ghost = false) {
+    return el("div", { className: "act" }, el("button", { className: "full" + (ghost ? " ghost" : ""), textContent: label, onclick }));
+  }
+
+  function jarCard({ id, jar, mine }) {
+    const left = Number(jar.deadline) - Math.floor(Date.now() / 1000);
+    const paid = jar.status === PAID;
+    const over = !paid && left <= 0;
+    const [label, tone] =
+      paid ? ["Approved and paid", "good"] :
+      over ? [["Goal missed", "Not delivered", "Not approved"][jar.status], "bad"] :
+      [["Funding", "Building", "In review"][jar.status] + " · " + timeLeft(left), jar.status === FUNDING ? "" : "good"];
+
+    const pct = (part, whole) => (whole > 0n ? Math.min(100, Number((part * 100n) / whole)) : 0);
+    const voting = jar.status >= REVIEW;
+    const fill = el("i");
+    fill.style.width = (voting ? pct(jar.approved, jar.raised) : pct(jar.raised, jar.goal)) + "%";
+
+    const card = el("div", { className: "card jar" },
+      el("div", { className: "top" }, el("h3", { textContent: jar.title }), el("span", { className: "tag " + tone, textContent: label })),
+      el("div", { className: "bar" }, fill),
+      el("div", { className: "row" },
+        el("span", { textContent: voting ? `${pct(jar.approved, jar.raised)}% of ${toXlm(jar.raised)} XLM approved` : `${toXlm(jar.raised)} of ${toXlm(jar.goal)} XLM` }),
+        el("span", { className: "mono k", textContent: "by " + short(jar.dev), title: jar.dev })),
+    );
+    if (jar.proof) card.append(proofRow(jar.proof));
+    if (mine.amount > 0n) {
+      card.append(el("div", { className: "row" }, el("span", { className: "k", textContent: "Your pledge" }),
+        el("span", { textContent: toXlm(mine.amount) + " XLM" + (mine.approved ? " · approved" : "") })));
+    }
+    if (!me || paid) return card;
+
+    const isDev = jar.dev === me;
+    if (over) {
+      if (mine.amount > 0n) card.append(wideButton(`Take back ${toXlm(mine.amount)} XLM`,
+        () => run("Refund sent to your wallet ✓", () => send("refund", arg.u32(id), arg.addr(me))), true));
+    } else if (jar.status === FUNDING && !isDev) {
+      card.append(textForm("Pledge", { inputMode: "decimal", placeholder: "XLM", ariaLabel: "Amount in XLM" },
+        (v) => run("Pledge added ✓", () => send("pledge", arg.u32(id), arg.addr(me), arg.i128(toStroops(v))))));
+    } else if (jar.status === BUILDING && isDev) {
+      card.append(textForm("Deliver", { type: "url", placeholder: "https:// link to the work", ariaLabel: "Link to the work", maxLength: 200, required: true },
+        (v) => run("Delivered ✓ Backers can review it now.", () => send("deliver", arg.u32(id), arg.str(v)))));
+    } else if (jar.status === REVIEW && mine.amount > 0n && !mine.approved) {
+      card.append(wideButton("Approve the work",
+        () => run("Approved ✓", () => send("approve", arg.u32(id), arg.addr(me)))));
+    }
+    return card;
+  }
+
+  async function loadJars() {
+    if (!deployed) {
+      $("jars").replaceChildren(el("p", { className: "hint", textContent: "The contract isn't connected yet." }));
+      return;
+    }
+    try {
+      const count = await read("count");
+      const ids = Array.from({ length: Math.min(count, SHOW_LAST) }, (_, i) => count - 1 - i);
+      const jars = await Promise.all(ids.map(async (id) => ({
+        id,
+        jar: await read("jar", arg.u32(id)),
+        mine: me ? await read("pledge_of", arg.u32(id), arg.addr(me)) : { amount: 0n, approved: false },
+      })));
+      $("jars").replaceChildren(...(jars.length ? jars.map(jarCard)
+        : [el("p", { className: "hint", textContent: "No jars yet. Connect a wallet and offer the first feature." })]));
+    } catch (e) {
+      console.error(e);
+      $("jars").replaceChildren(el("p", { className: "hint", textContent: "Couldn't load the jars. Refresh to try again." }));
+    }
+  }
+
+  async function connect() {
+    try {
+      if (!(await freighter.isConnected()).isConnected) {
+        return setStatus("Varial not found. Install it, then reload this page.", "err");
+      }
+      const net = await freighter.getNetwork();
+      if (net.networkPassphrase && net.networkPassphrase !== NET) {
+        return setStatus("Switch Varial to Test Net, then connect again.", "wait");
+      }
+      const res = await freighter.requestAccess();
+      if (res.error || !res.address) throw new Error(res.error?.message || "Connection declined.");
+      me = res.address;
+      $("me").textContent = short(me);
+      $("connectBox").classList.add("hidden");
+      $("meBox").classList.remove("hidden");
+      if (deployed) $("createForm").classList.remove("hidden");
+      setStatus("");
+      $("fundBtn").classList.add("hidden");
+      try {
+        await server.getAccount(me);
+      } catch (e) {
+        if (!/not found/i.test(e?.message || "")) throw e;
+        $("fundBtn").classList.remove("hidden");
+        setStatus("This account is empty. Get free test XLM to start.", "wait");
+      }
+      await loadJars();
+    } catch (e) {
+      console.error(e);
+      setStatus(explain(e), "err");
+    }
+  }
+
+  $("connectBtn").onclick = connect;
+  $("switchBtn").onclick = (ev) => { ev.preventDefault(); if (!busy) connect(); };
+  $("fundBtn").onclick = () => run("Test XLM received ✓", async () => {
+    const res = await fetch("https://friendbot.stellar.org/?addr=" + encodeURIComponent(me));
+    if (!res.ok) throw new Error("Friendbot didn't respond. Try again in a minute.");
+    $("fundBtn").classList.add("hidden");
+  });
+  $("createForm").onsubmit = (ev) => {
+    ev.preventDefault();
+    run("Jar opened ✓", async () => {
+      await send("create", arg.addr(me), arg.str($("title").value.trim()), arg.i128(toStroops($("goal").value)),
+        arg.u64(Number($("fund").value)), arg.u64(Number($("work").value)));
+      $("title").value = $("goal").value = "";
+    });
+  };
+  if (deployed) {
+    $("ctrLink").href = "https://stellar.expert/explorer/testnet/contract/" + CONTRACT;
+    $("ctrLink").classList.remove("hidden");
+  }
+  loadJars();
+</script>
+</body>
+</html>
