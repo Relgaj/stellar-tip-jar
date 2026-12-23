@@ -3,21 +3,21 @@ use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error, token, Address, Env,
 };
 
-// Bu kontratın blockchain üzerinde sakladığı veriler için anahtarlar.
-// (Bir dolabın gözlerini isimlendirmek gibi düşün.)
+// Keys for the data this contract stores on-chain.
+// (Think of them as labeled drawers in a cabinet.)
 #[contracttype]
 pub enum DataKey {
-    Owner,         // Bahşişleri alacak kişi (kavanozun sahibi)
-    Token,         // Hangi token ile bahşiş veriliyor (ör. XLM)
-    Total,         // Şimdiye kadar toplanan toplam miktar
-    Tips(Address), // Belirli bir kişinin verdiği toplam bahşiş
+    Owner,         // Who receives the tips (the jar's owner)
+    Token,         // Which token tips are paid in (e.g. XLM)
+    Total,         // Total amount collected so far
+    Tips(Address), // How much a specific person has tipped
 }
 
-// Hata türleri. Bir şey ters giderse kontrat bunlardan biriyle durur.
+// Error types. If something goes wrong, the contract stops with one of these.
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Error {
-    AmountMustBePositive = 1, // Miktar sıfır veya eksi olamaz
+    AmountMustBePositive = 1, // Amount cannot be zero or negative
 }
 
 #[contract]
@@ -25,22 +25,22 @@ pub struct TipJar;
 
 #[contractimpl]
 impl TipJar {
-    // Kontrat deploy edilirken BİR KEZ, otomatik çalışır.
-    // Kavanozu kurar: sahibi kim, hangi token kullanılacak.
+    // Runs ONCE, automatically, when the contract is deployed.
+    // Sets up the jar: who owns it and which token it accepts.
     pub fn __constructor(env: Env, owner: Address, token: Address) {
         env.storage().instance().set(&DataKey::Owner, &owner);
         env.storage().instance().set(&DataKey::Token, &token);
         env.storage().instance().set(&DataKey::Total, &0i128);
     }
 
-    // Birisi bahşiş bırakır.
-    // `from`: parayı gönderen kişi. `amount`: ne kadar.
+    // Someone leaves a tip.
+    // `from`: the person sending the money. `amount`: how much.
     pub fn tip(env: Env, from: Address, amount: i128) {
-        // Gönderen kişi bu işleme izin vermeli (imzalamalı).
-        // Yani başkası senin adına para gönderemez.
+        // The sender must authorize this call (sign it).
+        // So nobody can send money on someone else's behalf.
         from.require_auth();
 
-        // Miktar pozitif değilse işlemi reddet.
+        // Reject the call if the amount is not positive.
         if amount <= 0 {
             panic_with_error!(&env, Error::AmountMustBePositive);
         }
@@ -48,26 +48,26 @@ impl TipJar {
         let token: Address = env.storage().instance().get(&DataKey::Token).unwrap();
         let owner: Address = env.storage().instance().get(&DataKey::Owner).unwrap();
 
-        // Gerçek para hareketi: token'ı gönderenden kavanoz sahibine aktar.
+        // The real money movement: transfer the token from the sender to the owner.
         let client = token::TokenClient::new(&env, &token);
         client.transfer(&from, &owner, &amount);
 
-        // Toplam sayacı güncelle.
+        // Update the running total.
         let total: i128 = env.storage().instance().get(&DataKey::Total).unwrap_or(0);
         env.storage().instance().set(&DataKey::Total, &(total + amount));
 
-        // Bu kişinin verdiği toplamı güncelle.
+        // Update this person's lifetime total.
         let key = DataKey::Tips(from.clone());
         let prev: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         env.storage().persistent().set(&key, &(prev + amount));
     }
 
-    // Toplam toplanan bahşiş. Herkes görebilir, kimse değiştiremez.
+    // Total tips collected. Anyone can read it, nobody can fake it.
     pub fn total(env: Env) -> i128 {
         env.storage().instance().get(&DataKey::Total).unwrap_or(0)
     }
 
-    // Belirli bir kişinin verdiği toplam bahşiş.
+    // How much a specific person has tipped.
     pub fn tips_by(env: Env, who: Address) -> i128 {
         env.storage()
             .persistent()
@@ -75,7 +75,7 @@ impl TipJar {
             .unwrap_or(0)
     }
 
-    // Kavanozun sahibi kim?
+    // Who owns the jar?
     pub fn owner(env: Env) -> Address {
         env.storage().instance().get(&DataKey::Owner).unwrap()
     }

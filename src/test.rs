@@ -2,8 +2,8 @@
 use crate::{TipJar, TipJarClient};
 use soroban_sdk::{testutils::Address as _, token, Address, Env};
 
-// Yardımcı: testnet yerine test ortamında bir token oluşturur ve
-// hem normal istemciyi hem de "mint" (para basma) istemcisini döndürür.
+// Helper: creates a test token (instead of a real testnet one) and returns
+// both the normal client and the "mint" (money-printing) client.
 fn create_token<'a>(env: &Env, admin: &Address) -> (token::TokenClient<'a>, token::StellarAssetClient<'a>) {
     let sac = env.register_stellar_asset_contract_v2(admin.clone());
     let addr = sac.address();
@@ -16,48 +16,48 @@ fn create_token<'a>(env: &Env, admin: &Address) -> (token::TokenClient<'a>, toke
 #[test]
 fn tip_moves_money_and_records_totals() {
     let env = Env::default();
-    env.mock_all_auths(); // Testte tüm imzaları otomatik onayla.
+    env.mock_all_auths(); // Auto-approve all signatures in tests.
 
-    let owner = Address::generate(&env);   // Kavanoz sahibi
-    let alice = Address::generate(&env);   // Bahşiş veren 1
-    let bob = Address::generate(&env);     // Bahşiş veren 2
+    let owner = Address::generate(&env);   // Jar owner
+    let alice = Address::generate(&env);   // Tipper 1
+    let bob = Address::generate(&env);     // Tipper 2
     let token_admin = Address::generate(&env);
 
     let (token, token_mint) = create_token(&env, &token_admin);
 
-    // Alice ve Bob'a başlangıç parası verelim.
+    // Give Alice and Bob some starting balance.
     token_mint.mint(&alice, &1000);
     token_mint.mint(&bob, &1000);
 
-    // Tip jar kontratını, sahibi ve token'ı ile deploy et.
+    // Deploy the tip jar with its owner and token.
     let contract = env.register(TipJar, (owner.clone(), token.address.clone()));
     let jar = TipJarClient::new(&env, &contract);
 
-    // Başlangıçta toplam 0 olmalı.
+    // Total should start at 0.
     assert_eq!(jar.total(), 0);
 
-    // Alice 100, Bob 250 bahşiş bıraksın.
+    // Alice tips 100, Bob tips 250.
     jar.tip(&alice, &100);
     jar.tip(&bob, &250);
 
-    // Toplam doğru mu?
+    // Is the total correct?
     assert_eq!(jar.total(), 350);
 
-    // Kişi bazında doğru mu?
+    // Is the per-person amount correct?
     assert_eq!(jar.tips_by(&alice), 100);
     assert_eq!(jar.tips_by(&bob), 250);
 
-    // Gerçekten para taşındı mı? Sahibin bakiyesi 350 olmalı.
+    // Did the money actually move? The owner's balance should be 350.
     assert_eq!(token.balance(&owner), 350);
-    // Alice'in bakiyesi 1000 - 100 = 900.
+    // Alice's balance should be 1000 - 100 = 900.
     assert_eq!(token.balance(&alice), 900);
 
-    // Aynı kişi tekrar bahşiş verince toplamı artmalı.
+    // Tipping again should increase the totals.
     jar.tip(&alice, &50);
     assert_eq!(jar.tips_by(&alice), 150);
     assert_eq!(jar.total(), 400);
 
-    // Sahip bilgisi doğru mu?
+    // Is the owner correct?
     assert_eq!(jar.owner(), owner);
 }
 
@@ -77,6 +77,6 @@ fn tip_rejects_zero_or_negative() {
     let contract = env.register(TipJar, (owner.clone(), token.address.clone()));
     let jar = TipJarClient::new(&env, &contract);
 
-    // 0 bahşiş geçersiz olmalı -> kontrat hata ile durmalı.
+    // A tip of 0 is invalid -> the contract must stop with an error.
     jar.tip(&alice, &0);
 }
