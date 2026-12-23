@@ -105,8 +105,14 @@
 </div>
 
 <script type="module">
-  // Varial wallet API (still published as @stellar/freighter-api — Varial keeps it working)
-  import * as Freighter from "https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6.0.2/+esm";
+  // Varial wallet API (still published as @stellar/freighter-api — Varial keeps it working).
+  // The methods live on the default export, so resolve whichever object actually has them.
+  import FreighterDefault, * as FreighterNS from "https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6.0.2/+esm";
+  const Freighter =
+    (FreighterDefault && FreighterDefault.requestAccess) ? FreighterDefault :
+    (FreighterNS.freighterApi && FreighterNS.freighterApi.requestAccess) ? FreighterNS.freighterApi :
+    (FreighterNS.default && FreighterNS.default.requestAccess) ? FreighterNS.default :
+    FreighterNS;
 
   const SDK = window.StellarSdk;
   const RPC = SDK.rpc || SDK.SorobanRpc;   // v17 uses .rpc
