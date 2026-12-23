@@ -52,10 +52,4 @@ The only argument is the token to use, here native XLM on testnet:
 stellar contract deploy --wasm target/wasm32v1-none/release/feature_jar.wasm --source-account alice --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 ```
 
-## Known limits
-
-- A developer can't pledge to their own jar, but could use a second wallet. If that
-  wallet puts in more than half of the money, it can approve the work alone.
-- Backers who like the work but never approve it leave the developer unpaid.
-  A possible next step is a dispute window, where silence counts as approval.
-- The contracts haven't been audited. Testnet only.
+- Testnet Only. Not Audited.
