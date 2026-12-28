@@ -133,6 +133,7 @@
   const RPC_URL   = "https://soroban-testnet.stellar.org";
   const CONTRACT  = "CBA4ZNOHB3IM3OEOXV6Q4DBM5NZYFI7NDJCNL76YDGJGS24GRCGRXYR5";
   const NET_PASS  = SDK.Networks.TESTNET;
+  const MAX_FEE = "1000000"; // up to 0.1 XLM, so payments still get in when testnet is busy
   const READ_SRC  = "GBK5ETZ644KMVSNUI4RMDOBH4DPORUJPHE6MLTMHXC53ZDQVFGCK3I7O"; // any funded acct, for read-only sims
   const STROOPS   = 10_000_000n;
 
@@ -148,7 +149,7 @@
   async function readCall(method, ...args) {
     const src = new SDK.Account(READ_SRC, "0");   // seq irrelevant for simulation
     const contract = new SDK.Contract(CONTRACT);
-    const tx = new SDK.TransactionBuilder(src, { fee: SDK.BASE_FEE, networkPassphrase: NET_PASS })
+    const tx = new SDK.TransactionBuilder(src, { fee: MAX_FEE, networkPassphrase: NET_PASS })
       .addOperation(contract.call(method, ...args))
       .setTimeout(30)
       .build();
@@ -250,7 +251,7 @@
         SDK.Address.fromString(address).toScVal(),
         SDK.nativeToScVal(stroops, { type: "i128" })
       );
-      let tx = new SDK.TransactionBuilder(account, { fee: SDK.BASE_FEE, networkPassphrase: NET_PASS })
+      let tx = new SDK.TransactionBuilder(account, { fee: MAX_FEE, networkPassphrase: NET_PASS })
         .addOperation(op)
         .setTimeout(60)
         .build();
@@ -273,7 +274,7 @@
 
       // poll for confirmation
       let res = await server.getTransaction(sent.hash);
-      for (let i = 0; i < 15 && res.status === "NOT_FOUND"; i++) {
+      for (let i = 0; i < 40 && res.status === "NOT_FOUND"; i++) {
         await new Promise(r => setTimeout(r, 1500));
         res = await server.getTransaction(sent.hash);
       }

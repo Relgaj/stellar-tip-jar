@@ -153,6 +153,7 @@
 
   const SDK = window.StellarSdk;
   const NET = SDK.Networks.TESTNET;
+  const MAX_FEE = "1000000"; // up to 0.1 XLM, so payments still get in when testnet is busy
   const server = new SDK.rpc.Server("https://soroban-testnet.stellar.org");
   const $ = (id) => document.getElementById(id);
   const deployed = SDK.StrKey.isValidContract(CONTRACT);
@@ -195,7 +196,7 @@
   };
 
   function buildTx(account, method, args) {
-    return new SDK.TransactionBuilder(account, { fee: SDK.BASE_FEE, networkPassphrase: NET })
+    return new SDK.TransactionBuilder(account, { fee: MAX_FEE, networkPassphrase: NET })
       .addOperation(new SDK.Contract(CONTRACT).call(method, ...args))
       .setTimeout(120)
       .build();
@@ -219,7 +220,7 @@
     const sent = await server.sendTransaction(SDK.TransactionBuilder.fromXDR(signed.signedTxXdr, NET));
     if (sent.status === "ERROR") throw new Error("The network rejected the transaction.");
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 60; i++) {
       const res = await server.getTransaction(sent.hash);
       if (res.status === "SUCCESS") return;
       if (res.status === "FAILED") throw new Error("The transaction failed.");
