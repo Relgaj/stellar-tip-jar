@@ -33,7 +33,27 @@ That covers all three cases: goal missed, nothing delivered, work not approved.
 
 **Feature Jar:** `create`, `pledge`, `deliver`, `approve`, `refund`, `jar`, `count`, `pledge_of`
 
-## Build and test
+## How to run
+
+**Fastest way, nothing to build:** open the [live demo](https://relgaj.github.io/stellar-tip-jar/).
+
+1. Install the [Varial](https://varialwallet.com/) wallet (formerly Freighter) and switch it to Test Net.
+2. Press **Connect Varial wallet**, then **Get free test XLM**.
+3. On Tip Jar, send a tip. On Feature Jar, open a jar or pledge to one.
+
+**Run the pages locally:**
+
+```
+git clone https://github.com/Relgaj/stellar-tip-jar
+cd stellar-tip-jar
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. The pages use the testnet contracts listed
+above. There are no environment variables and no keys to set.
+
+**Build and test the contracts** (needs Rust with the `wasm32v1-none` target and
+the Stellar CLI):
 
 ```
 cargo test
@@ -46,10 +66,19 @@ stellar contract build
 
 ## Deploy Feature Jar
 
+Create a funded testnet account first:
+
+```
+stellar keys generate alice --network testnet --fund
+```
+
 The only argument is the token to use, here native XLM on testnet:
 
 ```
 stellar contract deploy --wasm target/wasm32v1-none/release/feature_jar.wasm --source-account alice --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 ```
 
-- Testnet Only. Not Audited.
+## Status
+
+- Testnet only, not audited.
+- Both contracts and both pages work end to end. Nothing is mocked.
